@@ -1106,11 +1106,15 @@ def draw_date_vars(dfx, dep, datevars, num_vars, verbose, chart_format, modeltyp
     cols = 2
     if modeltype == 'Regression':
         gap = 0.5
-        no_plots = df.groupby(ts_column).mean().shape[1]
-        rows = int((no_plots / cols) + 0.99)
-        fig, ax = plt.subplots(figsize=(width_size, rows * height_size))
+        averages = df.groupby(ts_column).mean(numeric_only=True)
+        no_plots = averages.shape[1]
+        if no_plots == 0:
+            return imgdata_list
+        rows = (no_plots + cols - 1) // cols
+        axes = averages.plot(subplots=True, layout=(rows, cols),
+                             figsize=(width_size, rows * height_size))
+        fig = axes.flat[0].figure
         fig.subplots_adjust(hspace=gap)  ### This controls the space between rows
-        df.groupby(ts_column).mean().plot(subplots=True, ax=ax, layout=(rows, cols))
         fig.suptitle('Time Series Plot for each Continuous Variable by %s' % ts_column, fontsize=15, y=1.01)
     elif modeltype == 'Clustering':
         kind = 'line'  #### you can change this to plot any kind of time series plot you want
@@ -1154,8 +1158,8 @@ def draw_date_vars(dfx, dep, datevars, num_vars, verbose, chart_format, modeltyp
             for target_var in copy_target_vars:
                 df_target = df[df[dep] == target_var]
                 ax1 = plt.subplot(rows, cols, counter)
-                df_target.groupby(ts_column).mean().plot(subplots=False, ax=ax1)
-                ax1.set_title('Time Series plots for ' + dep + ' value = ' + target_var)
+                df_target.groupby(ts_column).mean(numeric_only=True).plot(subplots=False, ax=ax1)
+                ax1.set_title(f'Time Series plots for {dep} value = {target_var}')
                 counter += 1
         except:
             plt.close('all')
